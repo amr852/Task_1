@@ -12,7 +12,7 @@ app.use('/api/perks', perkRoutes);
 
 // Not found
 app.use((req, res, next) => {
-  res.status(404).json({ message: 'Not Found' });
+  res.status(404).json({ message: 'Not found' });
 });
 
 // Error handler
