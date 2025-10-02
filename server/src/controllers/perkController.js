@@ -67,21 +67,41 @@ export async function createPerk(req, res, next) {
     next(err);
   }
 }
-// TODO
-// Update an existing perk by ID and validate only the fields that are being updated 
+
+const updatePerkSchema = perkSchema.fork(Object.keys(perkSchema.describe().keys), (schema) =>
+  schema.optional()
+);
 export async function updatePerk(req, res, next) {
-  try{
-    const { value, error } = perkSchema.validate(req.body, { presence: 'optional' });
+  try {
+    const { value, error } = updatePerkSchema.validate(req.body, { 
+      presence: 'optional',
+      stripUnknown: true  
+    });
+
     if (error) return res.status(400).json({ message: error.message });
-    const doc = await Perk.findByIdAndUpdate(req.params.id, { $set: value }, { new: true });
+    const updates = {};
+    for (const key of Object.keys(req.body)) {
+      if (value[key] !== undefined) {
+        updates[key] = value[key];
+      }
+    }
+    const doc = await Perk.findByIdAndUpdate(
+      req.params.id,
+      { $set: updates },
+      { new: true }
+    );
+
     if (!doc) return res.status(404).json({ message: 'Perk not found' });
+
     res.json({ perk: doc });
-
-
+  } catch (err) {
+    if (err.code === 11000) {
+      return res.status(409).json({ message: 'Duplicate perk for this merchant' });
+    }
+    next(err);
   }
-  catch (err) { if (err.code === 11000) return res.status(409).json({ message: 'Duplicate perk for this merchant' });
-    next(err); }
 }
+
 
 
 // Delete a perk by ID
